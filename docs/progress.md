@@ -1,0 +1,44 @@
+# Project Progress
+
+Last updated: 2026-11-27
+
+## Current phase
+
+Phase 01 — Application foundation: `TODO`
+
+## Current ticket
+
+NCP-101 — Assess workstation, existing web stack, GitHub account and budget.
+
+Status: `TODO`
+
+## Status rules
+
+- `TODO`: not started
+- `IN_PROGRESS`: actively being worked on
+- `BLOCKED`: cannot proceed safely; blocker and fallback must be documented
+- `REVIEW`: implementation exists and evidence is awaiting review
+- `DONE`: acceptance criteria pass with recorded evidence
+
+Acceptance tests use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN`. No item is marked complete without reproducible evidence.
+
+## Phase gates
+
+| Phase | Outcome | Status |
+|---|---|---|
+| 01 | Reproducible local workload | TODO |
+| 02 | Linux services and networking | TODO |
+| 03 | Local multi-service containers | TODO |
+| 04 | Secure cloud VM (conditional) | TODO |
+| 05 | Terraform and Ansible rebuild | TODO |
+| 06 | Kubernetes platform | TODO |
+| 07 | CI/CD and GitOps | TODO |
+| 08 | Security hardening | TODO |
+| 09 | Observability | TODO |
+| 10 | Reliability and performance | TODO |
+| 11 | Backup and disaster recovery | TODO |
+| 12 | FinOps and final delivery | TODO |
+
+## Evidence convention
+
+Evidence belongs under `docs/evidence/` or the relevant documentation directory. Each result must include date, environment, commit SHA, observed value, command, and actual output. Secrets must be redacted.
