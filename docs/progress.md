@@ -4,13 +4,13 @@ Last updated: 2026-11-27
 
 ## Current phase
 
-Phase 01 — Application foundation: `TODO`
+Phase 01 — Application foundation: `IN_PROGRESS`
 
 ## Current ticket
 
 NCP-101 — Assess workstation, existing web stack, GitHub account and budget.
 
-Status: `TODO`
+Status: `IN_PROGRESS` — workstation assessment is partially complete; application and budget inputs remain.
 
 ## Status rules
 
@@ -26,7 +26,7 @@ Acceptance tests use `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN`. No item is marked 
 
 | Phase | Outcome | Status |
 |---|---|---|
-| 01 | Reproducible local workload | TODO |
+| 01 | Reproducible local workload | IN_PROGRESS |
 | 02 | Linux services and networking | TODO |
 | 03 | Local multi-service containers | TODO |
 | 04 | Secure cloud VM (conditional) | TODO |
