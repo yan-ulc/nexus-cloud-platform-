@@ -1,0 +1,6 @@
+{
+  "name": "nexus-cloud-platform",
+  "private": true,
+  "workspaces": ["application/api", "application/worker", "application/frontend"],
+  "scripts": {"dev:api":"npm --workspace application/api run dev","dev:worker":"npm --workspace application/worker run dev","dev:frontend":"npm --workspace application/frontend run dev","build":"npm run build --workspaces","test":"npm test --workspaces"}
+}
