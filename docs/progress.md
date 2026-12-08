@@ -10,7 +10,7 @@ Phase 01 — Application foundation: `IN_PROGRESS`
 
 NCP-101 — Assess workstation, existing web stack, GitHub account and budget.
 
-Status: `IN_PROGRESS` — catalog, auth, checkout, idempotency, and worker smoke-tested; migrations, admin CRUD, image storage, and broader tests remain.
+Status: `IN_PROGRESS` — catalog, auth, checkout, idempotency, worker, frontend checkout, migration command, and customer authorization smoke-tested; image storage, admin test user, and broader integration tests remain.
 
 ## Status rules
 
