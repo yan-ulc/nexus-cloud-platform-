@@ -4,12 +4,15 @@ import { Pool } from 'pg';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { readConfig } from './config.js';
+import { loginLimit } from './login-limit.js';
 
 type AuthUser = { id: string; email: string; role: 'customer' | 'admin' };
 declare global { namespace Express { interface Request { user?: AuthUser } } }
-const port = Number(process.env.PORT ?? 8080);
-const jwtSecret = process.env.AUTH_SECRET ?? 'local-only-change-me';
-const pool = new Pool({ connectionString: process.env.DATABASE_URL ?? 'postgres://nexus:nexus@localhost:5432/nexus', connectionTimeoutMillis: 1500 });
+const config = readConfig(process.env);
+const port = config.PORT;
+const jwtSecret = config.AUTH_SECRET;
+const pool = new Pool({ connectionString: config.DATABASE_URL, connectionTimeoutMillis: 1500 });
 
 const app = express();
 app.use(cors());
@@ -21,6 +24,7 @@ const admin = (req: Request, res: Response, next: NextFunction) => req.user?.rol
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(8) });
 const productSchema = z.object({ sku: z.string().min(1), name: z.string().min(1), description: z.string().default(''), price_minor: z.number().int().nonnegative(), stock: z.number().int().nonnegative(), image_url: z.string().url().optional() });
 const orderSchema = z.object({ items: z.array(z.object({ product_id: z.number().int().positive(), quantity: z.number().int().positive() })).min(1) });
+app.use('/api/auth', loginLimit());
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 app.get('/ready', async (_req, res) => { try { await pool.query('SELECT 1'); res.json({ status: 'ready' }); } catch { res.status(503).json({ status: 'not_ready' }); } });

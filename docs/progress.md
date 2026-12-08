@@ -8,6 +8,10 @@ Phase 01 — Application foundation: `IN_PROGRESS`
 
 ## Current ticket
 
+NCP-108: explicit API configuration and authentication request limiting implemented.
+12 API unit tests cover these changes; see evidence/NCP-108-config-auth.md.
+Startup now requires a signing key; see runbooks/local-api.md.
+
 Active implementation: NCP-106 durable outbox dispatcher and idempotent consumer.
 Verification: see [outbox evidence](evidence/NCP-106-outbox.md).
 Phase 01 gate remains incomplete: OpenAPI, storage adapter, configuration/security
