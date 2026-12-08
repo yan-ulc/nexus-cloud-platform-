@@ -10,7 +10,7 @@ Phase 01 — Application foundation: `IN_PROGRESS`
 
 NCP-101 — Assess workstation, existing web stack, GitHub account and budget.
 
-Status: `IN_PROGRESS` — stack selected and local foundation implemented; Docker runtime smoke test is blocked until Docker Desktop is running.
+Status: `IN_PROGRESS` — stack selected and local API foundation smoke-tested; catalog, auth, checkout, and worker behavior remain.
 
 ## Status rules
 
