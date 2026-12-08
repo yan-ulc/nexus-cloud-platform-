@@ -8,6 +8,10 @@ Phase 01 — Application foundation: `IN_PROGRESS`
 
 ## Current ticket
 
+NCP-104: public catalog pagination and product detail implemented and HTTP-tested.
+Partial OpenAPI contract: docs/api/openapi.yaml (catalog only).
+Evidence: evidence/NCP-104-catalog.md. Full contract and storage remain pending.
+
 NCP-104: admin bootstrap CLI and real HTTP/database authorization checks added.
 Evidence: evidence/NCP-104-admin.md. API build and integration check passed.
 Admin account creation is documented in runbooks/admin-bootstrap.md; no permanent

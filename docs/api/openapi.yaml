@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: Nexus Commerce - Catalog API
+  version: 0.1.0
+  description: Partial contract covering public catalog endpoints. Auth, admin and orders will be added separately.
+servers:
+  - url: http://localhost:8081
+paths:
+  /api/products:
+    get:
+      operationId: listProducts
+      summary: List catalog products ordered by id
+      parameters:
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}
+      responses:
+        '200':
+          description: Product page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, pagination]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Product'}
+                  pagination:
+                    type: object
+                    required: [limit, offset]
+                    properties:
+                      limit: {type: integer}
+                      offset: {type: integer}
+        '400': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/products/{id}:
+    get:
+      operationId: getProduct
+      summary: Get a product by its positive PostgreSQL bigint id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+          description: Maximum 9223372036854775807.
+      responses:
+        '200':
+          description: Product detail
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {$ref: '#/components/schemas/Product'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+components:
+  schemas:
+    Product:
+      type: object
+      required: [id, sku, name, description, price_minor, stock, image_url]
+      properties:
+        id: {type: string, description: PostgreSQL bigint serialized as a string}
+        sku: {type: string}
+        name: {type: string}
+        description: {type: string}
+        price_minor: {type: integer, minimum: 0}
+        stock: {type: integer, minimum: 0}
+        image_url: {type: string, nullable: true}
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        requestId: {type: string}
+  responses:
+    Error:
+      description: Invalid input, missing resource, or unavailable dependency
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
