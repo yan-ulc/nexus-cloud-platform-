@@ -1,12 +1,19 @@
 # Project Progress
 
-Last updated: 2026-11-27
+Last updated: 2026-12-08
 
 ## Current phase
 
 Phase 01 — Application foundation: `IN_PROGRESS`
 
 ## Current ticket
+
+Active implementation: NCP-106 durable outbox dispatcher and idempotent consumer.
+Verification: see [outbox evidence](evidence/NCP-106-outbox.md).
+Phase 01 gate remains incomplete: OpenAPI, storage adapter, configuration/security
+hardening, meaningful API integration tests, and clean-start verification remain.
+NCP-107 metrics/tracing also remain incomplete. Dockerfiles belong to phase 03.
+Earlier references to empty test suites as PASS are corrected to NOT RUN.
 
 NCP-101 — Assess workstation, existing web stack, GitHub account and budget.
 
