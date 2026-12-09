@@ -1,0 +1,4 @@
+ALTER TABLE products ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS image_key TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS request_hash TEXT;
+CREATE INDEX IF NOT EXISTS products_active_id ON products(id) WHERE deleted_at IS NULL;

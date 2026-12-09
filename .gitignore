@@ -17,6 +17,8 @@ kubeconfig
 
 # Runtime and build output
 node_modules/
+.local/
+.artifacts/
 dist/
 build/
 coverage/

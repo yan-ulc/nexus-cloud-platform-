@@ -1,1 +1,2 @@
-\i /docker-entrypoint-initdb.d/migrations/001_initial.sql
+-- Schema installation is owned by the versioned migration command.
+-- Run npm --workspace application/api run migrate, then the explicit seed command.

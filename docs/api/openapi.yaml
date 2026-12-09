@@ -1,78 +1,307 @@
 openapi: 3.0.3
 info:
-  title: Nexus Commerce - Catalog API
-  version: 0.1.0
-  description: Partial contract covering public catalog endpoints. Auth, admin and orders will be added separately.
+  title: Nexus Commerce API
+  version: 0.2.0
+  description: Local Phase01 API. Prices are integer minor units. IDs are strings. Errors always carry a requestId.
 servers:
-  - url: http://localhost:8081
+  - url: http://localhost:8080
 paths:
-  /api/products:
+  /health:
     get:
-      operationId: listProducts
-      summary: List catalog products ordered by id
-      parameters:
-        - name: limit
-          in: query
-          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
-        - name: offset
-          in: query
-          schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}
+      responses:
+        '200': {description: Process alive}
+  /ready:
+    get:
+      description: Checks PostgreSQL and configured image storage with a two-second deadline.
+      responses:
+        '200': {description: Dependencies ready}
+        '503': {$ref: '#/components/responses/Error'}
+  /metrics:
+    get:
       responses:
         '200':
-          description: Product page
+          description: Prometheus request counters and duration histogram; internal deployment endpoint.
+          content:
+            text/plain:
+              schema: {type: string}
+  /api/auth/register:
+    post:
+      description: Creates a customer only. Shares a per-IP in-process rate limit with login (10 requests/minute).
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '201':
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /api/auth/login:
+    post:
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '200':
+          description: Two-hour HS256 bearer token, issuer nexus-api and audience nexus-commerce
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: {type: string}
+                      user: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+  /api/products:
+    get:
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}}
+      responses:
+        '200':
+          description: Active products ordered by id
           content:
             application/json:
               schema:
                 type: object
                 required: [data, pagination]
                 properties:
-                  data:
-                    type: array
-                    items: {$ref: '#/components/schemas/Product'}
+                  data: {type: array, items: {$ref: '#/components/schemas/Product'}}
                   pagination:
                     type: object
-                    required: [limit, offset]
                     properties:
                       limit: {type: integer}
                       offset: {type: integer}
         '400': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
   /api/products/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/ProductId'}
     get:
-      operationId: getProduct
-      summary: Get a product by its positive PostgreSQL bigint id
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
-          description: Maximum 9223372036854775807.
       responses:
-        '200':
-          description: Product detail
+        '200': {$ref: '#/components/responses/Product'}
+        '400': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/admin/products:
+    post:
+      security: [{bearerAuth: []}]
+      description: Admin role required. SKU remains reserved after soft deletion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductCreate'}
+      responses:
+        '201': {$ref: '#/components/responses/Product'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/admin/products/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/ProductId'}
+    patch:
+      security: [{bearerAuth: []}]
+      description: Admin only. At least one field required. Set image_url to null to clear it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductPatch'}
+      responses:
+        '200': {$ref: '#/components/responses/Product'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+    delete:
+      security: [{bearerAuth: []}]
+      description: Admin only. Soft deletes product; historical order items remain readable.
+      responses:
+        '204': {description: Product deleted}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/admin/images:
+    post:
+      security: [{bearerAuth: []}]
+      description: Admin only. Raw PNG bytes (not multipart), at most 2 MiB, dimensions at most 8192 each and 16777216 pixels. Upload first, then assign image_url to a product.
+      requestBody:
+        required: true
+        content:
+          image/png:
+            schema: {type: string, format: binary}
+      responses:
+        '201':
+          description: Stored image
           content:
             application/json:
               schema:
                 type: object
-                required: [data]
                 properties:
-                  data: {$ref: '#/components/schemas/Product'}
+                  data:
+                    type: object
+                    properties:
+                      image_key: {type: string}
+                      image_url: {type: string, example: /api/images/12345678-1234-1234-1234-123456789abc.png}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/images/{key}:
+    get:
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-9a-f-]{36}\.png$'}
+      responses:
+        '200':
+          description: Public immutable PNG proxy; storage credentials and endpoint are never exposed.
+          content:
+            image/png:
+              schema: {type: string, format: binary}
         '400': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /api/orders:
+    post:
+      security: [{bearerAuth: []}]
+      description: Atomic checkout. Keys are scoped by authenticated user. Concurrent identical requests return one order; changed payload returns 409. Cart ordering is ignored; duplicate product IDs rejected. A failed transaction does not reserve its key. Pre-migration orders with no payload hash return conflict on replay.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 128, pattern: '^[!-~]+$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [product_id, quantity]
+                    properties:
+                      product_id:
+                        oneOf:
+                          - {$ref: '#/components/schemas/ProductId'}
+                          - {type: integer, minimum: 1, maximum: 9007199254740991}
+                      quantity: {type: integer, minimum: 1, maximum: 1000000}
+      responses:
+        '201': {$ref: '#/components/responses/Order'}
+        '200': {$ref: '#/components/responses/Order'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/orders/{id}:
+    get:
+      security: [{bearerAuth: []}]
+      description: Owner or current admin role only; inaccessible orders return 404.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {$ref: '#/components/responses/Order'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
 components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/ProductId'}
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [email, password]
+            properties:
+              email: {type: string, format: email, maxLength: 254}
+              password: {type: string, minLength: 8, maxLength: 72}
   schemas:
+    ProductId: {type: string, pattern: '^[1-9][0-9]{0,18}$', description: 'Positive PostgreSQL bigint, maximum 9223372036854775807.'}
+    User:
+      type: object
+      required: [id, email, role]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        role: {type: string, enum: [customer, admin]}
+    ProductPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        sku: {type: string, minLength: 1, maxLength: 100}
+        name: {type: string, minLength: 1, maxLength: 200}
+        description: {type: string, maxLength: 10000}
+        price_minor: {type: integer, minimum: 0, maximum: 2147483647}
+        stock: {type: integer, minimum: 0, maximum: 2147483647}
+        image_url: {type: string, nullable: true, description: Absolute HTTP(S) URL or local /api/images/{key} proxy URL}
+    ProductCreate:
+      allOf:
+        - {$ref: '#/components/schemas/ProductPatch'}
+        - {type: object, required: [sku, name, price_minor, stock]}
     Product:
       type: object
-      required: [id, sku, name, description, price_minor, stock, image_url]
+      required: [id, sku, name, description, price_minor, stock, image_url, image_key]
       properties:
-        id: {type: string, description: PostgreSQL bigint serialized as a string}
+        id: {$ref: '#/components/schemas/ProductId'}
         sku: {type: string}
         name: {type: string}
         description: {type: string}
-        price_minor: {type: integer, minimum: 0}
-        stock: {type: integer, minimum: 0}
+        price_minor: {type: integer}
+        stock: {type: integer}
         image_url: {type: string, nullable: true}
+        image_key: {type: string, nullable: true}
+    Order:
+      type: object
+      required: [id, user_id, status, total_minor, idempotency_key, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        status: {type: string, enum: [pending, processing, completed, failed]}
+        total_minor: {type: integer, minimum: 0, maximum: 2147483647}
+        idempotency_key: {type: string}
+        created_at: {type: string, format: date-time}
+        items:
+          type: array
+          description: Included on order detail responses
+          items:
+            type: object
+            properties:
+              product_id: {$ref: '#/components/schemas/ProductId'}
+              quantity: {type: integer}
+              unit_price_minor: {type: integer}
     Error:
       type: object
       required: [code, message, requestId]
@@ -82,7 +311,24 @@ components:
         requestId: {type: string}
   responses:
     Error:
-      description: Invalid input, missing resource, or unavailable dependency
+      description: Structured error; validation 400, auth 401, role 403, missing 404, conflict 409, body limit 413, media type 415, stock/total 422, rate limit 429, dependency 503, unexpected failure 500.
       content:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}
+    Product:
+      description: Product result
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: {$ref: '#/components/schemas/Product'}
+    Order:
+      description: Order result; checkout includes idempotent (true for replay, false for creation).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: {$ref: '#/components/schemas/Order'}
+              idempotent: {type: boolean}
