@@ -1,0 +1,22 @@
+[Unit]
+Description=Nexus order worker
+After=network-online.target postgresql.service redis.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/nexus/application/worker
+EnvironmentFile=/etc/nexus/worker.env
+ExecStart=/usr/bin/node /opt/nexus/application/worker/dist/worker.js
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/nexus
+
+[Install]
+WantedBy=multi-user.target

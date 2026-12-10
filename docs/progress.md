@@ -8,6 +8,8 @@ Phase 01 — Application foundation: `REVIEW`
 
 The Phase 01 implementation is complete in the working tree. The local launcher starts PostgreSQL, Redis, MinIO, migrations, seed data, API, worker, and frontend with ignored runtime credentials. Browser automation remains the only verification limitation: Playwright Chromium could not launch on this workstation, while API, storage, worker, build, and unit/integration checks pass.
 
+Phase 02 preparation: `IN_PROGRESS`. Production service artifacts are now under `ops/phase02/` (systemd API/worker units, Nginx reverse proxy, health-check script, and Linux runbook). Runtime execution is pending because this workstation has only the `docker-desktop` WSL2 distribution and no Ubuntu/disposable Linux host.
+
 ## Evidence summary
 
 - `npm run build`: PASS — API, worker, and frontend compile.
@@ -23,7 +25,7 @@ The Phase 01 implementation is complete in the working tree. The local launcher 
 | Phase | Outcome | Status |
 |---|---|---|
 | 01 | Reproducible local workload | REVIEW |
-| 02 | Linux services and networking | TODO |
+| 02 | Linux services and networking | IN_PROGRESS |
 | 03 | Local multi-service containers | TODO |
 | 04 | Secure cloud VM (conditional) | TODO |
 | 05 | Terraform and Ansible rebuild | TODO |

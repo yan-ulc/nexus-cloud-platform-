@@ -1,0 +1,22 @@
+[Unit]
+Description=Nexus API
+After=network-online.target postgresql.service redis.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/nexus/application/api
+EnvironmentFile=/etc/nexus/api.env
+ExecStart=/usr/bin/node /opt/nexus/application/api/dist/server.js
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/nexus
+
+[Install]
+WantedBy=multi-user.target
